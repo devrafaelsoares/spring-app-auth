@@ -20,6 +20,6 @@ public class ErrorResponse {
     private final String path;
     @Builder.Default
     private final LocalDateTime timestamp = LocalDateTime.now();
-    private final Map<String, String> validationErrors;
+    private final Map<String, String> errors;
 
 }

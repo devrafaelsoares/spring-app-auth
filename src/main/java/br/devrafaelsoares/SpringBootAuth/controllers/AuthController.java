@@ -1,11 +1,10 @@
 package br.devrafaelsoares.SpringBootAuth.controllers;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserConfirmation;
-import br.devrafaelsoares.SpringBootAuth.dtos.AuthResponse;
-import br.devrafaelsoares.SpringBootAuth.dtos.LoginRequest;
-import br.devrafaelsoares.SpringBootAuth.dtos.RegisterRequest;
-import br.devrafaelsoares.SpringBootAuth.dtos.UserResponse;
+import br.devrafaelsoares.SpringBootAuth.domain.user.UserStatus;
+import br.devrafaelsoares.SpringBootAuth.dtos.*;
 import br.devrafaelsoares.SpringBootAuth.services.CookieService;
 import br.devrafaelsoares.SpringBootAuth.services.JwtService;
 import br.devrafaelsoares.SpringBootAuth.services.UserConfirmationService;
@@ -20,7 +19,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -35,20 +33,28 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
 
     @PostMapping("/register")
-    public ResponseEntity<Map<String, String>> register(
+    public ResponseEntity<HttpResponse<RegisterResponse>> register(
             @Valid @RequestBody RegisterRequest request
     ) {
         User user = userService.registerUser(request);
-        UserConfirmation confirmation = userConfirmationService.saveConfirmationUser(user);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "message", "Usuário registrado com sucesso. Verifique seu e-mail para ativar a conta.",
-                "confirmationToken", confirmation.getToken().toString()
-        ));
+        HttpResponse<RegisterResponse> registerResponseHttpResponse = HttpResponse.
+                <RegisterResponse>builder()
+                .data(RegisterResponse.
+                        builder()
+                        .id(user.getId().toString())
+                        .status(UserStatus.PENDING_VERIFICATION.getDescription())
+                        .email(user.getEmail())
+                        .build())
+                .message(SystemMessages.SUCCESS_REGISTERED.getMessage())
+                .status(HttpStatus.CREATED.value())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(registerResponseHttpResponse);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(
+    public ResponseEntity<HttpResponse<AuthResponse>> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse response
     ) {
@@ -64,15 +70,22 @@ public class AuthController {
 
         cookieService.addAuthCookie(response, token);
 
-        return ResponseEntity.ok(AuthResponse.builder()
-                .message("Login realizado com sucesso")
-                .user(UserResponse.fromEntity(user))
-                .expiresIn(jwtService.getExpiration() / 1000)
-                .build());
+        HttpResponse<AuthResponse> authResponseHttpResponse = HttpResponse
+                .<AuthResponse>builder()
+                    .data(AuthResponse
+                            .builder()
+                                .user(UserResponse.fromEntity(user))
+                                .expiresIn(jwtService.getExpiration() / 1000)
+                            .build())
+                    .message(SystemMessages.USER_LOGIN_SUCCESS.getMessage())
+                    .status(HttpStatus.OK.value())
+                .build();
+
+        return ResponseEntity.ok(authResponseHttpResponse);
     }
 
     @GetMapping("/confirm")
-    public ResponseEntity<Map<String, String>> confirmAccount(
+    public ResponseEntity<HttpResponse<?>> confirmAccount(
             @RequestParam("token") UUID token
     ) {
         UserConfirmation confirmation = userConfirmationService.findConfirmationUserByToken(token);
@@ -81,18 +94,26 @@ public class AuthController {
         userService.updateIsEnableUser(user, true);
         userConfirmationService.deleteConfirmationUser(confirmation);
 
-        return ResponseEntity.ok(Map.of(
-                "message", "Conta ativada com sucesso"
-        ));
+        HttpResponse<?> httpResponse = HttpResponse.
+                builder()
+                    .status(HttpStatus.OK.value())
+                    .message(SystemMessages.ACCOUNT_ACTIVATED_SUCCESS.getMessage())
+                .build();
+
+        return ResponseEntity.ok(httpResponse);
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout(HttpServletResponse response) {
+    public ResponseEntity<HttpResponse<?>> logout(HttpServletResponse response) {
         cookieService.removeAuthCookie(response);
 
-        return ResponseEntity.ok(Map.of(
-                "message", "Logout realizado com sucesso"
-        ));
+        HttpResponse<?> httpResponse = HttpResponse.
+                builder()
+                    .status(HttpStatus.OK.value())
+                    .message(SystemMessages.USER_LOGOUT_SUCCESS.getMessage())
+                .build();
+
+        return ResponseEntity.ok(httpResponse);
     }
 
 }

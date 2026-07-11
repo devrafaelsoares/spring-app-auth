@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.exceptions;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.dtos.ErrorResponse;
 import br.devrafaelsoares.SpringBootAuth.exceptions.role.RoleNotFoundException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserConfirmationTokenException;
@@ -61,9 +62,9 @@ public class GlobalExceptionHandler {
         ErrorResponse response = ErrorResponse.builder()
                 .status(HttpStatus.UNPROCESSABLE_ENTITY.value())
                 .error(HttpStatus.UNPROCESSABLE_ENTITY.getReasonPhrase())
-                .message("Erro de validação")
+                .message(SystemMessages.ERROR_VALIDATION.getMessage())
                 .path(request.getRequestURI())
-                .validationErrors(errors)
+                .errors(errors)
                 .build();
 
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
@@ -73,7 +74,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMessageNotReadable(
             org.springframework.http.converter.HttpMessageNotReadableException ex, HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.BAD_REQUEST, "Corpo da requisição ausente ou mal formatado", request);
+        return buildResponse(HttpStatus.BAD_REQUEST, SystemMessages.MISSING_BODY.getMessage(), request);
     }
 
     @ExceptionHandler({
@@ -83,21 +84,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadCredentials(
             Exception ex, HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.UNAUTHORIZED, "Credenciais inválidas", request);
+        return buildResponse(HttpStatus.UNAUTHORIZED, SystemMessages.INVALID_CREDENTIALS.getMessage(), request);
     }
 
     @ExceptionHandler(org.springframework.security.authentication.DisabledException.class)
     public ResponseEntity<ErrorResponse> handleDisabledAccount(
             org.springframework.security.authentication.DisabledException ex, HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.FORBIDDEN, "Conta não ativada. Verifique seu e-mail.", request);
+        return buildResponse(HttpStatus.FORBIDDEN, SystemMessages.ACCOUNT_DISABLED.getMessage(), request);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(
             Exception ex, HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno do servidor", request);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, SystemMessages.INTERNAL_ERROR.getMessage(), request);
     }
 
     private ResponseEntity<ErrorResponse> buildResponse(
