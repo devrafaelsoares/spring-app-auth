@@ -1,6 +1,7 @@
 package br.devrafaelsoares.SpringBootAuth.seeders;
 
 import br.devrafaelsoares.SpringBootAuth.domain.user.Role;
+import br.devrafaelsoares.SpringBootAuth.domain.user.RoleEnum;
 import br.devrafaelsoares.SpringBootAuth.repositories.RoleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +21,7 @@ public class RoleSeeder implements CommandLineRunner {
     public void run(String... args) {
         log.info("Iniciando o seeder de Roles...");
 
-        List<String> defaultRoles = List.of("USER", "ADMIN");
+        List<String> defaultRoles = List.of(RoleEnum.USER.name(), RoleEnum.ADMIN.name());
 
         for (String roleName : defaultRoles) {
             if (!roleRepository.existsByName(roleName)) {
