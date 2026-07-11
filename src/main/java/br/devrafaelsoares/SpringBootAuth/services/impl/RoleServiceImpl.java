@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.services.impl;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.Role;
 import br.devrafaelsoares.SpringBootAuth.exceptions.role.RoleNotFoundException;
 import br.devrafaelsoares.SpringBootAuth.repositories.RoleRepository;
@@ -23,8 +24,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public Role findRoleByName(String name) throws RoleNotFoundException {
-        log.info("ROLE: " + name);
         return roleRepository.findByName(name)
-                .orElseThrow(() -> new RoleNotFoundException("Permissão informada não existe"));
+                .orElseThrow(() -> new RoleNotFoundException(SystemMessages.ROLE_NOT_FOUND.getMessage()));
     }
 }

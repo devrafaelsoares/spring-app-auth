@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.services.impl;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserConfirmation;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserConfirmationTokenException;
@@ -22,7 +23,7 @@ public class UserConfirmationServiceImpl implements UserConfirmationService {
     ) throws UserConfirmationTokenException {
 
         return confirmationUserRepository.findByToken(token)
-                .orElseThrow(() -> new UserConfirmationTokenException("Token inválido ou expirado"));
+                .orElseThrow(() -> new UserConfirmationTokenException(SystemMessages.INVALID_TOKEN.getMessage()));
     }
 
     @Override

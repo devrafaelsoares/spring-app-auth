@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.services.impl;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.*;
 import br.devrafaelsoares.SpringBootAuth.dtos.RegisterRequest;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserExistsException;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -26,13 +28,13 @@ public class UserServiceImpl implements UserService {
     @Override
     public User findUserByUsername(String username) throws UserNotFoundException {
         return userRepository.findByUsername(username)
-		    .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado"));
+		    .orElseThrow(() -> new UserNotFoundException(SystemMessages.USER_NOT_FOUND.getMessage()));
     }
 
     @Override
     public User findUserById(UUID id) throws UserNotFoundException {
         return userRepository.findById(id)
-                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado"));
+                .orElseThrow(() -> new UserNotFoundException(SystemMessages.USER_NOT_FOUND.getMessage()));
     }
 
     @Override
@@ -54,14 +56,14 @@ public class UserServiceImpl implements UserService {
     @Override
     public User registerUser(RegisterRequest request) throws UserExistsException {
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new UserExistsException("Nome de usuário já está em uso");
+            throw new UserExistsException(SystemMessages.USER_ALREADY_EXISTS.getMessage());
         }
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new UserExistsException("E-mail já está em uso");
+            throw new UserExistsException(SystemMessages.EMAIL_ALREADY_EXISTS.getMessage());
         }
 
-        Role userRole = roleService.findRoleByName("USER");
+        Role userRole = roleService.findRoleByName(RoleEnum.USER.name());
 
         User user = User.builder()
                 .name(request.getName())
@@ -69,7 +71,7 @@ public class UserServiceImpl implements UserService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .isEnabled(false)
-                .roles(List.of(userRole))
+                .roles(Set.of(userRole))
                 .build();
 
         return userRepository.save(user);
@@ -78,6 +80,6 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UserNotFoundException {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException("Usuário não encontrado"));
+                .orElseThrow(() -> new UserNotFoundException(SystemMessages.USER_NOT_FOUND.getMessage()));
     }
 }
