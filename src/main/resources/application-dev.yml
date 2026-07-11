@@ -1,8 +1,8 @@
 spring:
   datasource:
     url: ${DATABASE_HOST:jdbc:postgresql://localhost:5432/spring_auth_db}
-    username: ${DATABASE_USERNAME:postgres}
-    password: ${DATABASE_PASSWORD:postgres}
+    username: ${DATABASE_USERNAME:spring_auth_user}
+    password: ${DATABASE_PASSWORD:j4H9sL2fP8kR6mB3vA1gT7yC5xW0nZ}
   jpa:
     properties:
       hibernate:
