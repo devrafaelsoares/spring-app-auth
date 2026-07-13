@@ -22,6 +22,8 @@ public class Role implements Serializable {
 
     private String name;
 
+    private String description;
+
     @ManyToMany(mappedBy = "roles", fetch = FetchType.LAZY)
     private Collection<User> users;
 

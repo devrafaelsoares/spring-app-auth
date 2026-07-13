@@ -46,6 +46,10 @@ services:
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@email.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
       SPRING_PROFILES_ACTIVE: dev
     networks:
       - spring-auth-network

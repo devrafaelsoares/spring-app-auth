@@ -22,6 +22,8 @@ public class Privilege implements Serializable {
 
     private String name;
 
+    private String description;
+
     @ManyToMany(mappedBy = "privileges")
     private Collection<Role> roles;
 
