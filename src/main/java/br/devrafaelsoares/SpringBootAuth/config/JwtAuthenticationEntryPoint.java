@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.config;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import br.devrafaelsoares.SpringBootAuth.dtos.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,11 +26,12 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
-                .message("Acesso não autorizado. Token ausente ou inválido.")
-                .path(request.getRequestURI())
+        ErrorResponse errorResponse = ErrorResponse
+                .builder()
+                    .status(HttpStatus.UNAUTHORIZED.value())
+                    .error(HttpStatus.UNAUTHORIZED.getReasonPhrase())
+                    .message(SystemMessages.UNAUTHORIZED.getMessage())
+                    .path(request.getRequestURI())
                 .build();
 
         ObjectMapper mapper = new ObjectMapper();

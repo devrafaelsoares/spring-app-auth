@@ -33,6 +33,12 @@ app:
       private-key: classpath:keys/private.pem
       public-key: classpath:keys/public.pem
       expiration: ${JWT_EXPIRATION:86400000}
+    argon2:
+      salt: 16
+      iterations: 3
+      parallelism: 1
+      hash: 32
+      memory: 65536
     cookie:
       name: access_token
       max-age: 86400
