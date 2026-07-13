@@ -2,7 +2,6 @@ package br.devrafaelsoares.SpringBootAuth.controllers;
 
 import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
-import br.devrafaelsoares.SpringBootAuth.domain.user.UserConfirmation;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserStatus;
 import br.devrafaelsoares.SpringBootAuth.dtos.*;
 import br.devrafaelsoares.SpringBootAuth.services.CookieService;
@@ -12,6 +11,7 @@ import br.devrafaelsoares.SpringBootAuth.services.UserService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -19,8 +19,10 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class AuthController {
     private final CookieService cookieService;
     private final UserConfirmationService userConfirmationService;
     private final AuthenticationManager authenticationManager;
+
 
     @PostMapping("/register")
     public ResponseEntity<HttpResponse<RegisterResponse>> register(
@@ -86,13 +89,9 @@ public class AuthController {
 
     @GetMapping("/confirm")
     public ResponseEntity<HttpResponse<?>> confirmAccount(
-            @RequestParam("token") UUID token
+             @RequestParam(name = "token", required = false) String tokenString
     ) {
-        UserConfirmation confirmation = userConfirmationService.findConfirmationUserByToken(token);
-        User user = confirmation.getUser();
-
-        userService.updateIsEnableUser(user, true);
-        userConfirmationService.deleteConfirmationUser(confirmation);
+        userConfirmationService.confirmAccount(tokenString);
 
         HttpResponse<?> httpResponse = HttpResponse.
                 builder()
@@ -102,6 +101,7 @@ public class AuthController {
 
         return ResponseEntity.ok(httpResponse);
     }
+
 
     @PostMapping("/logout")
     public ResponseEntity<HttpResponse<?>> logout(HttpServletResponse response) {

@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.dtos;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,6 +20,7 @@ public class ErrorResponse {
     private final String message;
     private final String path;
     @Builder.Default
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private final LocalDateTime timestamp = LocalDateTime.now();
     private final Map<String, String> errors;
 

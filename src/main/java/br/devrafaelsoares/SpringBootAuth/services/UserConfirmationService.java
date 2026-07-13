@@ -13,5 +13,7 @@ public interface UserConfirmationService {
     UserConfirmation saveConfirmationUser(User user);
 
     void deleteConfirmationUser(UserConfirmation confirmationUser);
+    
+    void confirmAccount(String tokenString) throws UserConfirmationTokenException;
 
 }

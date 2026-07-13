@@ -22,6 +22,7 @@ public enum SystemMessages {
     MISSING_BODY("Corpo da requisição ausente ou mal formatado"),
     EMAIL_ALREADY_EXISTS("Email já está em uso"),
     ROLE_NOT_FOUND("Permissão informada não existe"),
+    UNAUTHORIZED("Acesso não autorizado."),
     INTERNAL_ERROR("Erro interno do servidor");
 
     private final String message;
