@@ -23,7 +23,10 @@ public enum SystemMessages {
     EMAIL_ALREADY_EXISTS("Email já está em uso"),
     ROLE_NOT_FOUND("Permissão informada não existe"),
     UNAUTHORIZED("Acesso não autorizado."),
-    INTERNAL_ERROR("Erro interno do servidor");
+    INTERNAL_ERROR("Erro interno do servidor"),
+    LOGIN_CHALLENGE_SENT("Acesso fora do seu padrão habitual. Enviamos um código para o seu e-mail."),
+    INVALID_LOGIN_CODE("Código inválido ou expirado."),
+    TOO_MANY_LOGIN_ATTEMPTS("Muitas tentativas de acesso. Tente novamente em alguns minutos.");
 
     private final String message;
 }

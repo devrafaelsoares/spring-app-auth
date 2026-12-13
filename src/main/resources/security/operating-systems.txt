@@ -1,0 +1,9 @@
+Windows=Windows
+Android=Android
+iPhone=iOS
+iPad=iOS
+iPod=iOS
+Mac OS X=macOS
+Macintosh=macOS
+CrOS=ChromeOS
+Linux=Linux

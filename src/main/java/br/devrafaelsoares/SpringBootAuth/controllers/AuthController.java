@@ -1,6 +1,15 @@
 package br.devrafaelsoares.SpringBootAuth.controllers;
 
 import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
+import br.devrafaelsoares.SpringBootAuth.domain.user.LoginAttempt;
+import br.devrafaelsoares.SpringBootAuth.exceptions.auth.InvalidStepUpCodeException;
+import br.devrafaelsoares.SpringBootAuth.exceptions.auth.TooManyLoginAttemptsException;
+import br.devrafaelsoares.SpringBootAuth.security.ClientContext;
+import br.devrafaelsoares.SpringBootAuth.security.ClientContextResolver;
+import br.devrafaelsoares.SpringBootAuth.security.LoginVelocity;
+import br.devrafaelsoares.SpringBootAuth.security.RiskEngine;
+import br.devrafaelsoares.SpringBootAuth.security.StepUpChallenges;
+import br.devrafaelsoares.SpringBootAuth.services.MailService;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserStatus;
 import br.devrafaelsoares.SpringBootAuth.dtos.*;
@@ -8,6 +17,7 @@ import br.devrafaelsoares.SpringBootAuth.services.CookieService;
 import br.devrafaelsoares.SpringBootAuth.services.JwtService;
 import br.devrafaelsoares.SpringBootAuth.services.UserConfirmationService;
 import br.devrafaelsoares.SpringBootAuth.services.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,11 +25,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Optional;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.UUID;
 
 @Slf4j
@@ -33,13 +45,22 @@ public class AuthController {
     private final CookieService cookieService;
     private final UserConfirmationService userConfirmationService;
     private final AuthenticationManager authenticationManager;
+    private final ClientContextResolver clientContextResolver;
+    private final LoginVelocity loginVelocity;
+    private final RiskEngine riskEngine;
+    private final StepUpChallenges stepUpChallenges;
+    private final MailService mailService;
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 
     @PostMapping("/register")
     public ResponseEntity<HttpResponse<RegisterResponse>> register(
-            @Valid @RequestBody RegisterRequest request
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletRequest httpRequest
     ) {
         User user = userService.registerUser(request);
+        riskEngine.record(user, clientContextResolver.resolve(httpRequest), LoginAttempt.Outcome.REGISTERED, null, null);
 
         HttpResponse<RegisterResponse> registerResponseHttpResponse = HttpResponse.
                 <RegisterResponse>builder()
@@ -57,21 +78,78 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<HttpResponse<AuthResponse>> login(
+    public ResponseEntity<HttpResponse<?>> login(
             @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest,
             HttpServletResponse response
     ) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getUsername(),
-                        request.getPassword()
-                )
-        );
+        ClientContext ctx = clientContextResolver.resolve(httpRequest);
+        LoginVelocity.Snapshot velocity = loginVelocity.snapshot(request.getUsername(), ctx);
+        loginVelocity.recordAttempt();
+
+        if (riskEngine.blocksNetwork(ctx, velocity)) {
+            throw new TooManyLoginAttemptsException(SystemMessages.TOO_MANY_LOGIN_ATTEMPTS.getMessage());
+        }
+
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.getUsername(),
+                            request.getPassword()
+                    )
+            );
+        } catch (BadCredentialsException e) {
+            loginVelocity.recordFailure(request.getUsername(), ctx);
+            throw e;
+        }
 
         User user = userService.findUserByUsername(request.getUsername());
-        String token = jwtService.generateToken(user);
+        RiskEngine.Assessment risk = riskEngine.assess(user, ctx, velocity);
+        log.info("Risco do login de {}: {} -> {} {}", user.getId(), risk.score(), risk.decision(), risk.reasons());
 
-        cookieService.addAuthCookie(response, token);
+        return switch (risk.decision()) {
+            case ALLOW -> completeLogin(user, ctx, risk, LoginAttempt.Outcome.ALLOWED, response);
+            case ALLOW_NOTIFY -> {
+                mailService.sendNewLoginAlert(user, ctx);
+                yield completeLogin(user, ctx, risk, LoginAttempt.Outcome.NOTIFIED, response);
+            }
+            case STEP_UP -> challenge(user, ctx, risk);
+            case DENY -> deny(user, ctx, risk);
+        };
+    }
+
+    @PostMapping("/login/verify")
+    public ResponseEntity<HttpResponse<?>> verifyLogin(
+            @Valid @RequestBody StepUpRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse response
+    ) {
+        ClientContext ctx = clientContextResolver.resolve(httpRequest);
+        UUID userId = stepUpChallenges.verify(request.getChallengeId(), request.getCode())
+                .orElseThrow(() -> new InvalidStepUpCodeException(SystemMessages.INVALID_LOGIN_CODE.getMessage()));
+
+        User user = userService.findUserById(userId);
+        return completeLogin(user, ctx, null, LoginAttempt.Outcome.CHALLENGE_PASSED, response);
+    }
+
+    private ResponseEntity<HttpResponse<?>> completeLogin(
+            User user,
+            ClientContext ctx,
+            RiskEngine.Assessment risk,
+            LoginAttempt.Outcome outcome,
+            HttpServletResponse response
+    ) {
+        cookieService.addAuthCookie(response, jwtService.generateToken(user));
+
+        String deviceHash = ctx.deviceHash();
+        if (deviceHash == null || !riskEngine.isKnownDevice(user, ctx)) {
+            byte[] token = new byte[32];
+            SECURE_RANDOM.nextBytes(token);
+            String deviceToken = Base64.getUrlEncoder().withoutPadding().encodeToString(token);
+            cookieService.addDeviceCookie(response, deviceToken);
+            deviceHash = ClientContext.sha256(deviceToken);
+        }
+        riskEngine.record(user, ctx, outcome, risk, deviceHash);
 
         HttpResponse<AuthResponse> authResponseHttpResponse = HttpResponse
                 .<AuthResponse>builder()
@@ -85,6 +163,29 @@ public class AuthController {
                 .build();
 
         return ResponseEntity.ok(authResponseHttpResponse);
+    }
+
+    private ResponseEntity<HttpResponse<?>> challenge(User user, ClientContext ctx, RiskEngine.Assessment risk) {
+        StepUpChallenges.Issued issued = stepUpChallenges.issue(user)
+                .orElseThrow(() -> new TooManyLoginAttemptsException(SystemMessages.TOO_MANY_LOGIN_ATTEMPTS.getMessage()));
+
+        riskEngine.record(user, ctx, LoginAttempt.Outcome.CHALLENGED, risk, ctx.deviceHash());
+        mailService.sendLoginCode(user, issued.code());
+
+        HttpResponse<StepUpResponse> httpResponse = HttpResponse
+                .<StepUpResponse>builder()
+                    .data(new StepUpResponse(issued.challengeId()))
+                    .message(SystemMessages.LOGIN_CHALLENGE_SENT.getMessage())
+                    .status(HttpStatus.ACCEPTED.value())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(httpResponse);
+    }
+
+    private ResponseEntity<HttpResponse<?>> deny(User user, ClientContext ctx, RiskEngine.Assessment risk) {
+        riskEngine.record(user, ctx, LoginAttempt.Outcome.DENIED, risk, ctx.deviceHash());
+        mailService.sendBlockedLoginAlert(user, ctx);
+        throw new BadCredentialsException(SystemMessages.INVALID_CREDENTIALS.getMessage());
     }
 
     @GetMapping("/confirm")

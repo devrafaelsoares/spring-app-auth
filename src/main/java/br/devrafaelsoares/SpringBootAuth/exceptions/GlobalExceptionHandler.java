@@ -2,6 +2,8 @@ package br.devrafaelsoares.SpringBootAuth.exceptions;
 
 import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.dtos.ErrorResponse;
+import br.devrafaelsoares.SpringBootAuth.exceptions.auth.InvalidStepUpCodeException;
+import br.devrafaelsoares.SpringBootAuth.exceptions.auth.TooManyLoginAttemptsException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.role.RoleNotFoundException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserConfirmationTokenException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserExistsException;
@@ -46,6 +48,20 @@ public class GlobalExceptionHandler {
             UserConfirmationTokenException ex, HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyLoginAttempts(
+            TooManyLoginAttemptsException ex, HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidStepUpCodeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidStepUpCode(
+            InvalidStepUpCodeException ex, HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
