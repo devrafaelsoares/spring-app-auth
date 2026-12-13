@@ -98,22 +98,22 @@ sequenceDiagram
     participant D as PostgreSQL
 
     C->>A: POST /auth/login
-    A->>A: Monta o contexto do cliente (IP, rede, navegador, sinais de automação)
+    Note over A: Monta o contexto do cliente<br/>IP, rede, navegador, sinais de automação
     A->>R: Lê os contadores de falha (conta, rede, software, global)
     alt Rede saturada de falhas e sem dispositivo confiável
         A-->>C: 429, antes de verificar a senha
     end
     A->>D: Verifica a senha (Argon2)
     A->>D: Compara com o histórico do usuário
-    A->>A: Soma os pesos e decide
+    Note over A: Soma os pesos e decide
     alt Score baixo
         A-->>C: 200 com access, refresh e cookie de dispositivo
     else Score médio
         A-->>C: 200 e e-mail de "novo acesso"
     else Score alto
-        A-->>C: 202 com challenge_id; código enviado por e-mail
+        A-->>C: 202 com challenge_id e código enviado por e-mail
     else Score muito alto
-        A-->>C: 401 igual ao de senha errada; alerta ao dono
+        A-->>C: 401 igual ao de senha errada e alerta ao dono
     end
 ```
 
