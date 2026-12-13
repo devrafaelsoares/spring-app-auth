@@ -40,13 +40,17 @@ app:
     jwt:
       private-key: classpath:keys/private.pem
       public-key: classpath:keys/public.pem
-      expiration: ${JWT_EXPIRATION:86400000}
+      expiration: ${JWT_EXPIRATION:900000}
+      refresh-expiration: ${JWT_REFRESH_EXPIRATION:7d}
     argon2:
       salt: 16
       iterations: 3
       parallelism: 1
       hash: 32
       memory: 65536
+    confirmation:
+      ttl: ${CONFIRMATION_TOKEN_TTL:24h}
+      resend-interval: ${CONFIRMATION_RESEND_INTERVAL:1m}
     risk:
       enforce: ${RISK_ENFORCE:true}
       trusted-proxies: ${RISK_TRUSTED_PROXIES:}
@@ -93,7 +97,6 @@ app:
         required-headers: ${RISK_LIST_REQUIRED_HEADERS:classpath:security/required-headers.txt}
     cookie:
       name: access_token
-      max-age: 86400
       secure: true
       http-only: true
       same-site: Strict

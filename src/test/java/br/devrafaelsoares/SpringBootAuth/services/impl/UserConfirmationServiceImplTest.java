@@ -1,5 +1,10 @@
 package br.devrafaelsoares.SpringBootAuth.services.impl;
 
+import java.time.Duration;
+import org.mockito.Spy;
+import br.devrafaelsoares.SpringBootAuth.services.UserService;
+import br.devrafaelsoares.SpringBootAuth.services.MailService;
+import br.devrafaelsoares.SpringBootAuth.config.ConfirmationProperties;
 import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserConfirmation;
 import br.devrafaelsoares.SpringBootAuth.domain.user.Role;
@@ -33,6 +38,15 @@ class UserConfirmationServiceImplTest {
 
     @Mock
     private UserConfirmationRepository userConfirmationRepository;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private MailService mailService;
+
+    @Spy
+    private ConfirmationProperties confirmationProperties = new ConfirmationProperties();
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -115,4 +129,42 @@ class UserConfirmationServiceImplTest {
         assertAll(() -> userConfirmationService.deleteConfirmationUser(userConfirmationTest));
 
     }
+
+    @Test
+    @DisplayName("Token de confirmação vencido é recusado e a conta continua desativada")
+    void expiredToken() {
+        confirmationProperties.setTtl(Duration.ofHours(24));
+        userConfirmationTest.setCreatedDate(LocalDateTime.now().minusHours(25));
+        when(userConfirmationRepository.findByToken(userConfirmationTest.getToken()))
+                .thenReturn(Optional.of(userConfirmationTest));
+
+        assertThrows(UserConfirmationTokenException.class,
+                () -> userConfirmationService.confirmAccount(userConfirmationTest.getToken().toString()));
+        verify(userService, never()).updateIsEnableUser(any(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("Reenvio não faz nada para conta já ativa, sem revelar se o e-mail existe")
+    void resendIgnoresEnabledAccount() {
+        when(userService.findOptionalUserByEmail(userTest.getEmail())).thenReturn(Optional.of(userTest));
+
+        userConfirmationService.resendConfirmation(userTest.getEmail());
+
+        verify(mailService, never()).sendConfirmationLink(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("Reenvio respeita o intervalo mínimo entre e-mails")
+    void resendRespectsInterval() {
+        confirmationProperties.setResendInterval(Duration.ofMinutes(1));
+        userTest.setEnabled(false);
+        userConfirmationTest.setCreatedDate(LocalDateTime.now().minusSeconds(10));
+        when(userService.findOptionalUserByEmail(userTest.getEmail())).thenReturn(Optional.of(userTest));
+        when(userConfirmationRepository.findByUser(userTest)).thenReturn(Optional.of(userConfirmationTest));
+
+        userConfirmationService.resendConfirmation(userTest.getEmail());
+
+        verify(mailService, never()).sendConfirmationLink(any(), anyString());
+    }
+
 }

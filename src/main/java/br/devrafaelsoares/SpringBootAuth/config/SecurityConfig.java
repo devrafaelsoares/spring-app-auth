@@ -44,6 +44,8 @@ public class    SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/confirm").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/confirm/resend").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout").permitAll()
                         .anyRequest().authenticated()
                 )

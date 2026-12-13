@@ -16,4 +16,8 @@ public interface UserConfirmationService {
     
     void confirmAccount(String tokenString) throws UserConfirmationTokenException;
 
+    void sendConfirmation(User user);
+
+    void resendConfirmation(String email);
+
 }

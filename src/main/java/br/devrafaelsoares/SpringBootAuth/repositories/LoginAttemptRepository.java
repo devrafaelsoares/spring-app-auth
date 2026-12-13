@@ -2,6 +2,9 @@ package br.devrafaelsoares.SpringBootAuth.repositories;
 
 import br.devrafaelsoares.SpringBootAuth.domain.user.LoginAttempt;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +29,9 @@ public interface LoginAttemptRepository extends JpaRepository<LoginAttempt, UUID
 
     boolean existsByUserAndOutcomeAndBrowserAndOsAndNetwork(
             User user, LoginAttempt.Outcome outcome, String browser, String os, String network);
+
+    @EntityGraph(attributePaths = "user")
+    Page<LoginAttempt> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     @Transactional
     long deleteByCreatedAtBefore(LocalDateTime limit);
