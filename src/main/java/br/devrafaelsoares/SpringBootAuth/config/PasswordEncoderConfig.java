@@ -18,8 +18,8 @@ public class PasswordEncoderConfig {
                 argon2PasswordConfig.getSalt(),
                 argon2PasswordConfig.getHash(),
                 argon2PasswordConfig.getParallelism(),
-                argon2PasswordConfig.getIterations(),
-                argon2PasswordConfig.getMemory()
+                argon2PasswordConfig.getMemory(),
+                argon2PasswordConfig.getIterations()
         );
     }
 
