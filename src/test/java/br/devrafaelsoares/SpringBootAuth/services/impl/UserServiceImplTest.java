@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.services.impl;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserNotFoundException;
 import br.devrafaelsoares.SpringBootAuth.repositories.UserRepository;
@@ -16,11 +17,11 @@ import static org.mockito.Mockito.*;
 
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 @DisplayName("UserService Implementation Test's")
 class UserServiceImplTest {
 
@@ -81,7 +82,7 @@ class UserServiceImplTest {
                 () -> userService.findUserByUsername(USER_NAME_THAT_NOT_EXIST)
         );
 
-        assertEquals("Usuário não encontrado", exception.getMessage());
+        assertEquals(SystemMessages.USER_NOT_FOUND.getMessage(), exception.getMessage());
         assertEquals(UserNotFoundException.class, exception.getClass());
 
     }
@@ -102,11 +103,12 @@ class UserServiceImplTest {
     @DisplayName("Should throw a UserNotFoundException if the id does not match any user")
     void UserServiceImpl_findUserById_should_throw_a_UserNotFoundException_if_the_id_does_not_match_any_user() {
 
-        when(userRepository.findById(UUID.randomUUID())).thenReturn(Optional.empty());
+        UUID unknownId = UUID.randomUUID();
+        when(userRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> userService.findUserById(UUID.randomUUID()));
+        UserNotFoundException exception = assertThrows(UserNotFoundException.class, () -> userService.findUserById(unknownId));
 
-        assertEquals("Usuário não encontrado", exception.getMessage());
+        assertEquals(SystemMessages.USER_NOT_FOUND.getMessage(), exception.getMessage());
         assertEquals(UserNotFoundException.class, exception.getClass());
 
     }

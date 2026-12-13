@@ -7,7 +7,6 @@ spring:
     username: sa
     password:
   jpa:
-    database-platform: org.hibernate.dialect.H2Dialect
     properties:
       hibernate:
         show_sql: true
@@ -39,3 +38,8 @@ app:
       http-only: true
       same-site: Lax
       path: /
+  admin:
+    name: Administrador
+    username: admin
+    email: admin@test.com
+    password: admin12345

@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.services.impl;
 
+import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserConfirmation;
 import br.devrafaelsoares.SpringBootAuth.domain.user.Role;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,7 +24,7 @@ import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
-@ExtendWith(SpringExtension.class)
+@ExtendWith(MockitoExtension.class)
 @DisplayName("UserConfirmationService test's")
 class UserConfirmationServiceImplTest {
 
@@ -88,7 +89,7 @@ class UserConfirmationServiceImplTest {
         );
 
         assertEquals(UserConfirmationTokenException.class, exception.getClass());
-        assertEquals("Token inválido ou expirado", exception.getMessage());
+        assertEquals(SystemMessages.INVALID_TOKEN.getMessage(), exception.getMessage());
 
     }
 
