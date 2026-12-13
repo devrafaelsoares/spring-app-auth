@@ -26,9 +26,19 @@ public class CookieServiceImpl implements CookieService {
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 
+    @Override
+    public void addDeviceCookie(HttpServletResponse response, String deviceToken) {
+        ResponseCookie cookie = buildCookie(cookieProperties.getDeviceName(), deviceToken, cookieProperties.getDeviceMaxAge());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
     private ResponseCookie buildCookie(String value, int maxAge) {
+        return buildCookie(cookieProperties.getName(), value, maxAge);
+    }
+
+    private ResponseCookie buildCookie(String name, String value, int maxAge) {
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie
-                .from(cookieProperties.getName(), value)
+                .from(name, value)
                 .httpOnly(cookieProperties.isHttpOnly())
                 .secure(cookieProperties.isSecure())
                 .sameSite(cookieProperties.getSameSite())

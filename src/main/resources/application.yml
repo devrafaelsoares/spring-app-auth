@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: ${APPLICATION_NAME:SpringBootAuth}
   profiles:
@@ -22,6 +24,10 @@ spring:
             enable: true
             required: true
     verify:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -39,6 +45,50 @@ app:
       parallelism: 1
       hash: 32
       memory: 65536
+    risk:
+      enforce: ${RISK_ENFORCE:true}
+      trusted-proxies: ${RISK_TRUSTED_PROXIES:}
+      window: ${RISK_WINDOW:15m}
+      retention-days: ${RISK_RETENTION_DAYS:90}
+      retention-cron: ${RISK_RETENTION_CRON:0 0 3 * * *}
+      thresholds:
+        notify: ${RISK_THRESHOLD_NOTIFY:25}
+        step-up: ${RISK_THRESHOLD_STEP_UP:60}
+        deny: ${RISK_THRESHOLD_DENY:85}
+      velocity:
+        network-failure-cap: ${RISK_NETWORK_FAILURE_CAP:100}
+        attack-min-failures: ${RISK_ATTACK_MIN_FAILURES:50}
+        attack-failure-ratio: ${RISK_ATTACK_FAILURE_RATIO:0.5}
+        account-failures-warning: ${RISK_ACCOUNT_FAILURES_WARNING:5}
+        account-failures-attack: ${RISK_ACCOUNT_FAILURES_ATTACK:20}
+        network-usernames: ${RISK_NETWORK_USERNAMES:5}
+        fingerprint-usernames: ${RISK_FINGERPRINT_USERNAMES:20}
+      weights:
+        known-device: ${RISK_WEIGHT_KNOWN_DEVICE:-40}
+        new-device: ${RISK_WEIGHT_NEW_DEVICE:20}
+        registration-context: ${RISK_WEIGHT_REGISTRATION_CONTEXT:-30}
+        habitual-browser-os: ${RISK_WEIGHT_HABITUAL_BROWSER_OS:-15}
+        new-browser: ${RISK_WEIGHT_NEW_BROWSER:15}
+        new-os: ${RISK_WEIGHT_NEW_OS:10}
+        habitual-network: ${RISK_WEIGHT_HABITUAL_NETWORK:-10}
+        new-network: ${RISK_WEIGHT_NEW_NETWORK:15}
+        automation: ${RISK_WEIGHT_AUTOMATION:30}
+        inconsistent-headers: ${RISK_WEIGHT_INCONSISTENT_HEADERS:20}
+        account-failures: ${RISK_WEIGHT_ACCOUNT_FAILURES:20}
+        account-under-attack: ${RISK_WEIGHT_ACCOUNT_UNDER_ATTACK:35}
+        network-many-accounts: ${RISK_WEIGHT_NETWORK_MANY_ACCOUNTS:30}
+        fingerprint-many-accounts: ${RISK_WEIGHT_FINGERPRINT_MANY_ACCOUNTS:15}
+        attack-mode: ${RISK_WEIGHT_ATTACK_MODE:25}
+      step-up:
+        code-ttl: ${RISK_STEP_UP_CODE_TTL:10m}
+        max-attempts: ${RISK_STEP_UP_MAX_ATTEMPTS:5}
+        max-challenges: ${RISK_STEP_UP_MAX_CHALLENGES:3}
+      lists:
+        browsers: ${RISK_LIST_BROWSERS:classpath:security/browsers.txt}
+        operating-systems: ${RISK_LIST_OPERATING_SYSTEMS:classpath:security/operating-systems.txt}
+        automation-agents: ${RISK_LIST_AUTOMATION_AGENTS:classpath:security/automation-agents.txt}
+        ignored-headers: ${RISK_LIST_IGNORED_HEADERS:classpath:security/ignored-headers.txt}
+        required-headers: ${RISK_LIST_REQUIRED_HEADERS:classpath:security/required-headers.txt}
     cookie:
       name: access_token
       max-age: 86400

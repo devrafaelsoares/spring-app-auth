@@ -18,5 +18,7 @@ public class CookieProperties {
     private String sameSite = "Strict";
     private String path = "/";
     private String domain;
+    private String deviceName = "device_id";
+    private int deviceMaxAge = 31536000;
 
 }

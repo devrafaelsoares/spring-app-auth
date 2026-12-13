@@ -1,0 +1,3 @@
+*=Sec-Fetch-Mode
+*=Accept-Language
+Chrome/=Sec-CH-UA

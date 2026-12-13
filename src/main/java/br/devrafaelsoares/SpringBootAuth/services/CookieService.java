@@ -8,4 +8,6 @@ public interface CookieService {
 
     void removeAuthCookie(HttpServletResponse response);
 
+    void addDeviceCookie(HttpServletResponse response, String deviceToken);
+
 }
