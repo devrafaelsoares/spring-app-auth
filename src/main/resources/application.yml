@@ -35,11 +35,11 @@ spring:
       fail-on-unknown-properties: true
 
 app:
-  host: http://localhost:8080
+  host: ${APP_HOST:http://localhost:8080}
   security:
     jwt:
-      private-key: classpath:keys/private.pem
-      public-key: classpath:keys/public.pem
+      private-key: ${JWT_PRIVATE_KEY:classpath:keys/private.pem}
+      public-key: ${JWT_PUBLIC_KEY:classpath:keys/public.pem}
       expiration: ${JWT_EXPIRATION:900000}
       refresh-expiration: ${JWT_REFRESH_EXPIRATION:7d}
     argon2:
