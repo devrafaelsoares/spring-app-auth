@@ -6,12 +6,15 @@ import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserExistsException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserNotFoundException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface UserService extends UserDetailsService {
     User findUserByUsername(String username) throws UserNotFoundException;
 
     User findUserById(UUID id) throws UserNotFoundException;
+
+    Optional<User> findOptionalUserByEmail(String email);
 
     boolean isExistsUserByUsername(String username);
 

@@ -2,6 +2,7 @@ package br.devrafaelsoares.SpringBootAuth.controllers;
 
 import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.domain.user.LoginAttempt;
+import br.devrafaelsoares.SpringBootAuth.exceptions.auth.InvalidSessionException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.auth.InvalidStepUpCodeException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.auth.TooManyLoginAttemptsException;
 import br.devrafaelsoares.SpringBootAuth.security.ClientContext;
@@ -9,6 +10,7 @@ import br.devrafaelsoares.SpringBootAuth.security.ClientContextResolver;
 import br.devrafaelsoares.SpringBootAuth.security.LoginVelocity;
 import br.devrafaelsoares.SpringBootAuth.security.RiskEngine;
 import br.devrafaelsoares.SpringBootAuth.security.StepUpChallenges;
+import br.devrafaelsoares.SpringBootAuth.security.TokenStore;
 import br.devrafaelsoares.SpringBootAuth.services.MailService;
 import br.devrafaelsoares.SpringBootAuth.domain.user.User;
 import br.devrafaelsoares.SpringBootAuth.domain.user.UserStatus;
@@ -50,6 +52,7 @@ public class AuthController {
     private final RiskEngine riskEngine;
     private final StepUpChallenges stepUpChallenges;
     private final MailService mailService;
+    private final TokenStore tokenStore;
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -60,6 +63,7 @@ public class AuthController {
             HttpServletRequest httpRequest
     ) {
         User user = userService.registerUser(request);
+        userConfirmationService.sendConfirmation(user);
         riskEngine.record(user, clientContextResolver.resolve(httpRequest), LoginAttempt.Outcome.REGISTERED, null, null);
 
         HttpResponse<RegisterResponse> registerResponseHttpResponse = HttpResponse.
@@ -139,8 +143,6 @@ public class AuthController {
             LoginAttempt.Outcome outcome,
             HttpServletResponse response
     ) {
-        cookieService.addAuthCookie(response, jwtService.generateToken(user));
-
         String deviceHash = ctx.deviceHash();
         if (deviceHash == null || !riskEngine.isKnownDevice(user, ctx)) {
             byte[] token = new byte[32];
@@ -151,6 +153,13 @@ public class AuthController {
         }
         riskEngine.record(user, ctx, outcome, risk, deviceHash);
 
+        return startSession(user, SystemMessages.USER_LOGIN_SUCCESS, response);
+    }
+
+    private ResponseEntity<HttpResponse<?>> startSession(User user, SystemMessages message, HttpServletResponse response) {
+        cookieService.addAuthCookie(response, jwtService.generateToken(user));
+        cookieService.addRefreshCookie(response, tokenStore.issueRefreshToken(user));
+
         HttpResponse<AuthResponse> authResponseHttpResponse = HttpResponse
                 .<AuthResponse>builder()
                     .data(AuthResponse
@@ -158,7 +167,7 @@ public class AuthController {
                                 .user(UserResponse.fromEntity(user))
                                 .expiresIn(jwtService.getExpiration() / 1000)
                             .build())
-                    .message(SystemMessages.USER_LOGIN_SUCCESS.getMessage())
+                    .message(message.getMessage())
                     .status(HttpStatus.OK.value())
                 .build();
 
@@ -204,9 +213,46 @@ public class AuthController {
     }
 
 
+    @PostMapping("/confirm/resend")
+    public ResponseEntity<HttpResponse<?>> resendConfirmation(
+            @Valid @RequestBody ResendConfirmationRequest request
+    ) {
+        userConfirmationService.resendConfirmation(request.getEmail());
+
+        HttpResponse<?> httpResponse = HttpResponse.
+                builder()
+                    .status(HttpStatus.ACCEPTED.value())
+                    .message(SystemMessages.CONFIRMATION_RESENT.getMessage())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(httpResponse);
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<HttpResponse<?>> refresh(
+            @CookieValue(name = "${app.security.cookie.refresh-name:refresh_token}", required = false) String refreshToken,
+            HttpServletResponse response
+    ) {
+        User user = tokenStore.consumeRefreshToken(refreshToken)
+                .map(userService::findUserById)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new InvalidSessionException(SystemMessages.SESSION_EXPIRED.getMessage()));
+
+        return startSession(user, SystemMessages.SESSION_REFRESHED, response);
+    }
+
     @PostMapping("/logout")
-    public ResponseEntity<HttpResponse<?>> logout(HttpServletResponse response) {
+    public ResponseEntity<HttpResponse<?>> logout(
+            @CookieValue(name = "${app.security.cookie.name:access_token}", required = false) String accessToken,
+            @CookieValue(name = "${app.security.cookie.refresh-name:refresh_token}", required = false) String refreshToken,
+            HttpServletResponse response
+    ) {
+        if (accessToken != null) {
+            jwtService.verify(accessToken).ifPresent(tokenStore::revokeAccessToken);
+        }
+        tokenStore.revokeRefreshToken(refreshToken);
         cookieService.removeAuthCookie(response);
+        cookieService.removeRefreshCookie(response);
 
         HttpResponse<?> httpResponse = HttpResponse.
                 builder()

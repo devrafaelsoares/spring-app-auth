@@ -6,6 +6,7 @@ import br.devrafaelsoares.SpringBootAuth.services.JwtService;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,8 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -62,6 +65,7 @@ public class JwtServiceImpl implements JwtService {
 
         return JWT.create()
                 .withIssuer("spring-boot-auth")
+                .withJWTId(UUID.randomUUID().toString())
                 .withSubject(user.getUsername())
                 .withClaim("userId", user.getId().toString())
                 .withIssuedAt(Instant.now())
@@ -70,17 +74,16 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public String validateTokenAndGetSubject(String token) {
+    public Optional<DecodedJWT> verify(String token) {
         try {
             Algorithm algorithm = Algorithm.RSA256(publicKey, null);
 
-            return JWT.require(algorithm)
+            return Optional.of(JWT.require(algorithm)
                     .withIssuer("spring-boot-auth")
                     .build()
-                    .verify(token)
-                    .getSubject();
+                    .verify(token));
         } catch (JWTVerificationException ex) {
-            return null;
+            return Optional.empty();
         }
     }
 

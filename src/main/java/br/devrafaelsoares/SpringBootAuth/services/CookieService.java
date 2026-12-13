@@ -10,4 +10,8 @@ public interface CookieService {
 
     void addDeviceCookie(HttpServletResponse response, String deviceToken);
 
+    void addRefreshCookie(HttpServletResponse response, String refreshToken);
+
+    void removeRefreshCookie(HttpServletResponse response);
+
 }

@@ -24,6 +24,20 @@ public class MailServiceImpl implements MailService {
 
     @Async
     @Override
+    public void sendConfirmationLink(User user, String link) {
+        send(user, "Confirme sua conta", """
+                Olá, %s.
+
+                Para ativar sua conta, acesse o link abaixo. Ele vale por tempo limitado:
+
+                %s
+
+                Se você não criou esta conta, ignore este e-mail.
+                """.formatted(user.getName(), link));
+    }
+
+    @Async
+    @Override
     public void sendLoginCode(User user, String code) {
         send(user, "Seu código de acesso", """
                 Olá, %s.

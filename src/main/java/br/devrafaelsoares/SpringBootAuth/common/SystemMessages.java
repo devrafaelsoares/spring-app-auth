@@ -26,6 +26,9 @@ public enum SystemMessages {
     INTERNAL_ERROR("Erro interno do servidor"),
     LOGIN_CHALLENGE_SENT("Acesso fora do seu padrão habitual. Enviamos um código para o seu e-mail."),
     INVALID_LOGIN_CODE("Código inválido ou expirado."),
+    SESSION_REFRESHED("Sessão renovada com sucesso."),
+    SESSION_EXPIRED("Sessão expirada. Faça login novamente."),
+    CONFIRMATION_RESENT("Se o e-mail estiver cadastrado e pendente de confirmação, enviaremos um novo link."),
     TOO_MANY_LOGIN_ATTEMPTS("Muitas tentativas de acesso. Tente novamente em alguns minutos.");
 
     private final String message;

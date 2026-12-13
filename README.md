@@ -234,9 +234,19 @@ erDiagram
 | Método | Endpoint | Autenticação | Descrição |
 |--------|----------|:------------:|-----------|
 | `POST` | `/api/v1/auth/register` | ❌ Pública | Registra novo usuário |
-| `POST` | `/api/v1/auth/login` | ❌ Pública | Autentica e define cookie JWT |
-| `GET` | `/api/v1/auth/confirm?token={uuid}` | ❌ Pública | Ativa conta via token de e-mail |
-| `POST` | `/api/v1/auth/logout` | ✅ Autenticado | Remove cookie de autenticação |
+| `POST` | `/api/v1/auth/login` | ❌ Pública | Autentica com análise de risco; define access, refresh e cookie de dispositivo |
+| `POST` | `/api/v1/auth/login/verify` | ❌ Pública | Confirma o login de risco com o código enviado por e-mail |
+| `POST` | `/api/v1/auth/refresh` | 🍪 Refresh token | Renova a sessão e troca o refresh token (rotação) |
+| `GET` | `/api/v1/auth/confirm?token={uuid}` | ❌ Pública | Ativa conta via token de e-mail (válido por 24h) |
+| `POST` | `/api/v1/auth/confirm/resend` | ❌ Pública | Reenvia o link de confirmação |
+| `POST` | `/api/v1/auth/logout` | ❌ Pública | Revoga access e refresh token e remove os cookies |
+
+### Usuários e auditoria
+
+| Método | Endpoint | Autenticação | Descrição |
+|--------|----------|:------------:|-----------|
+| `GET` | `/api/v1/users/me` | ✅ Autenticado | Dados do usuário autenticado |
+| `GET` | `/api/v1/audit/login-attempts?page=0&size=20` | 🔑 `audit:log:read` | Histórico de logins com score e motivos do motor de risco |
 
 ### Detalhes dos Endpoints
 
@@ -496,7 +506,8 @@ docker compose up -d postgres
 | `DATABASE_HOST` | URL JDBC do PostgreSQL | ✅ | — |
 | `DATABASE_USERNAME` | Usuário do banco | ✅ | — |
 | `DATABASE_PASSWORD` | Senha do banco | ✅ | — |
-| `JWT_EXPIRATION` | Expiração do token (ms) | ❌ | `86400000` (24h) |
+| `JWT_EXPIRATION` | Expiração do access token (ms) | ❌ | `900000` (15 min) |
+| `JWT_REFRESH_EXPIRATION` | Expiração do refresh token | ❌ | `7d` |
 | `APPLICATION_PORT` | Porta do servidor | ❌ | `8080` |
 | `MAIL_HOST` | Host do servidor SMTP | ✅ | — |
 | `MAIL_PORT` | Porta do servidor SMTP | ✅ | — |

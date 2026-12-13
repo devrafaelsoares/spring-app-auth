@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,6 +37,11 @@ public class UserServiceImpl implements UserService {
     public User findUserById(UUID id) throws UserNotFoundException {
         return userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(SystemMessages.USER_NOT_FOUND.getMessage()));
+    }
+
+    @Override
+    public Optional<User> findOptionalUserByEmail(String email) {
+        return userRepository.findByEmail(email);
     }
 
     @Override

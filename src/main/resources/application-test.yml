@@ -30,10 +30,10 @@ app:
     jwt:
       private-key: classpath:keys/private.pem
       public-key: classpath:keys/public.pem
-      expiration: 86400000
+      expiration: 900000
+      refresh-expiration: 7d
     cookie:
       name: access_token
-      max-age: 86400
       secure: false
       http-only: true
       same-site: Lax

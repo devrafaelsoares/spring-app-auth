@@ -2,6 +2,7 @@ package br.devrafaelsoares.SpringBootAuth.exceptions;
 
 import br.devrafaelsoares.SpringBootAuth.common.SystemMessages;
 import br.devrafaelsoares.SpringBootAuth.dtos.ErrorResponse;
+import br.devrafaelsoares.SpringBootAuth.exceptions.auth.InvalidSessionException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.auth.InvalidStepUpCodeException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.auth.TooManyLoginAttemptsException;
 import br.devrafaelsoares.SpringBootAuth.exceptions.role.RoleNotFoundException;
@@ -11,6 +12,7 @@ import br.devrafaelsoares.SpringBootAuth.exceptions.user.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -55,6 +57,20 @@ public class GlobalExceptionHandler {
             TooManyLoginAttemptsException ex, HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidSessionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSession(
+            InvalidSessionException ex, HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.FORBIDDEN, SystemMessages.ACCESS_DENIED.getMessage(), request);
     }
 
     @ExceptionHandler(InvalidStepUpCodeException.class)

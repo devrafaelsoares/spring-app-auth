@@ -1,5 +1,6 @@
 package br.devrafaelsoares.SpringBootAuth.config;
 
+import br.devrafaelsoares.SpringBootAuth.security.TokenStore;
 import br.devrafaelsoares.SpringBootAuth.services.JwtService;
 import br.devrafaelsoares.SpringBootAuth.services.UserService;
 import jakarta.servlet.FilterChain;
@@ -12,12 +13,14 @@ import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -26,6 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserService userService;
     private final CookieProperties cookieProperties;
+    private final TokenStore tokenStore;
 
     @Override
     protected void doFilterInternal(
@@ -41,23 +45,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String username = jwtService.validateTokenAndGetSubject(token);
+        if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            jwtService.verify(token)
+                    .filter(jwt -> !tokenStore.isRevoked(jwt))
+                    .flatMap(jwt -> loadEnabledUser(jwt.getSubject()))
+                    .ifPresent(userDetails -> {
+                        UsernamePasswordAuthenticationToken authToken =
+                                new UsernamePasswordAuthenticationToken(
+                                        userDetails,
+                                        null,
+                                        userDetails.getAuthorities()
+                                );
 
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userService.loadUserByUsername(username);
-
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
-
-            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authToken);
+                        authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                    });
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private Optional<UserDetails> loadEnabledUser(String username) {
+        try {
+            return Optional.of(userService.loadUserByUsername(username)).filter(UserDetails::isEnabled);
+        } catch (UsernameNotFoundException e) {
+            return Optional.empty();
+        }
     }
 
     private String extractTokenFromCookie(HttpServletRequest request) {
