@@ -36,7 +36,7 @@ services:
       - spring-auth-network
 
   app:
-    image: eclipse-temurin:21-jdk-alpine
+    image: eclipse-temurin:21-jdk
     container_name: spring-auth-app
     restart: unless-stopped
     working_dir: /app
