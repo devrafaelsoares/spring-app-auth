@@ -26,6 +26,6 @@ Interessam especialmente falhas que permitam:
 
 ## Fora do escopo
 
-- As chaves RSA e as credenciais de exemplo do repositório: são de desenvolvimento e documentadas como tal.
+- As chaves RSA, a senha padrão do banco em `application-dev.yml` e as credenciais de exemplo do repositório: são de desenvolvimento e documentadas como tal.
 - Negação de serviço por volume de tráfego.
 - Ataques que exigem acesso físico ou o dispositivo da vítima já comprometido.

@@ -10,6 +10,15 @@ Ordem de prioridade, da maior para a menor:
 
 O `.env.example` lista todas as variáveis com os valores padrão. Copie-o para `.env` e ajuste o que precisar.
 
+## Perfil
+
+O `application.yml` fixa o perfil `dev` (`spring.profiles.active: dev`), e ele é o único que existe. Porta, conexão com o banco e administrador inicial só são definidos em `application-dev.yml`, então outro perfil não sobe sem antes recriar essas propriedades. O perfil `dev` também liga:
+
+- `ddl-auto: update`: o Hibernate cria e altera as tabelas sozinho, sem migrações;
+- `show_sql` e `format_sql`: todo SQL executado aparece no log.
+
+Um perfil de produção está no roadmap.
+
 ## Aplicação
 
 | Variável | Padrão | Descrição |
@@ -23,8 +32,10 @@ O `.env.example` lista todas as variáveis com os valores padrão. Copie-o para 
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `DATABASE_HOST` | `jdbc:postgresql://localhost:5432/spring_auth_db` | URL JDBC do PostgreSQL |
-| `DATABASE_USERNAME` | definido em `application-dev.yml` | Usuário do banco |
-| `DATABASE_PASSWORD` | definido em `application-dev.yml` | Senha do banco |
+| `DATABASE_USERNAME` | `spring_auth_user` (`application-dev.yml`) | Usuário do banco |
+| `DATABASE_PASSWORD` | senha de exemplo em `application-dev.yml` | Senha do banco |
+
+No Compose, usuário e senha vêm do `.env` (padrão `postgres` / `postgres`) e valem tanto para o container do PostgreSQL quanto para a aplicação. A senha padrão do `application-dev.yml` está versionada: defina `DATABASE_PASSWORD` em qualquer ambiente fora da sua máquina.
 
 ## Redis
 
@@ -74,7 +85,7 @@ JWT_PUBLIC_KEY=file:/run/secrets/public.pem
 
 ## Administrador inicial
 
-A cada inicialização, um usuário com o papel `SUPER_ADMIN` é criado a partir destas variáveis.
+A cada inicialização, o usuário com o e-mail `ADMIN_EMAIL` é apagado, se existir, e recriado com o papel `SUPER_ADMIN` a partir destas variáveis. Por isso, mudar a senha dele pela aplicação não dura: na próxima subida ela volta para `ADMIN_PASSWORD`.
 
 | Variável | Padrão |
 |---|---|
@@ -160,3 +171,29 @@ Peso negativo é evidência de que quem entra é o dono da conta; positivo, evid
 | `RISK_LIST_REQUIRED_HEADERS` | `classpath:security/required-headers.txt` |
 
 Aceitam `classpath:` ou `file:`. O formato de cada arquivo está em [Autenticação baseada em risco](risk-based-authentication.md#listas).
+
+## Valores fixos
+
+Estes valores ficam no `application.yml` e não têm variável de ambiente. Para mudá-los, edite o arquivo.
+
+### Hash de senha (Argon2)
+
+| Propriedade | Valor |
+|---|---|
+| `app.security.argon2.salt` | `16` |
+| `app.security.argon2.hash` | `32` |
+| `app.security.argon2.parallelism` | `1` |
+| `app.security.argon2.iterations` | `3` |
+| `app.security.argon2.memory` | `65536` (KiB, ou seja, 64 MiB por hash) |
+
+Mudar esses valores não invalida as senhas existentes: os parâmetros usados ficam gravados em cada hash.
+
+### Cookie de sessão
+
+| Propriedade | Valor |
+|---|---|
+| `app.security.cookie.name` | `access_token` |
+| `app.security.cookie.secure` | `true` |
+| `app.security.cookie.http-only` | `true` |
+| `app.security.cookie.same-site` | `Strict` |
+| `app.security.cookie.path` | `/` |

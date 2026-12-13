@@ -18,6 +18,7 @@
   <a href="docs/api.md">Referência da API</a> ·
   <a href="docs/risk-based-authentication.md">Autenticação baseada em risco</a> ·
   <a href="docs/configuration.md">Configuração</a> ·
+  <a href="docs/architecture.md">Arquitetura</a> ·
   <a href="CONTRIBUTING.md">Contribuir</a>
 </p>
 
@@ -39,7 +40,7 @@ O objetivo é barrar credential stuffing e ataques distribuídos por botnets sem
 - **Confirmação de conta.** Link por e-mail válido por 24h, com reenvio que não revela se o e-mail existe.
 - **Senhas com Argon2** e proteção contra enumeração de usuários pelo tempo de resposta.
 - **Auditoria.** Histórico de logins com score e motivos de cada decisão.
-- **Tudo configurável pelo `.env`**, inclusive os pesos do motor de risco.
+- **Configurável pelo `.env`**: prazos, e-mail, chaves e todos os pesos e limites do motor de risco.
 
 ## Início rápido
 
@@ -85,7 +86,7 @@ curl -b cookies.txt http://localhost:8080/api/v1/users/me
 > [!NOTE]
 > Os cookies saem com a flag `Secure`. O `curl` os envia para `localhost`, mas um navegador acessando por HTTP puro em outro host não. Use HTTPS fora do ambiente local.
 
-Um usuário administrador com o papel `SUPER_ADMIN` é criado na inicialização a partir das variáveis `ADMIN_*` (no Compose, o padrão é `admin` / `admin123`). Troque essas credenciais antes de qualquer uso fora da sua máquina.
+A cada inicialização, o usuário administrador com o papel `SUPER_ADMIN` é apagado e recriado a partir das variáveis `ADMIN_*` (no Compose, o padrão é `admin` / `admin123`). Ou seja, a senha dele sempre volta para `ADMIN_PASSWORD`. Troque essas credenciais antes de qualquer uso fora da sua máquina.
 
 ## Como o login funciona
 
@@ -133,7 +134,9 @@ Os sinais, os pesos e como calibrá-los estão em [Autenticação baseada em ris
 | `GET` | `/api/v1/users/me` | Autenticado | Dados do usuário autenticado |
 | `GET` | `/api/v1/audit/login-attempts` | `audit:log:read` | Histórico de logins com score e motivos |
 
-Payloads, respostas e códigos de erro de cada endpoint estão na [referência da API](docs/api.md).
+A coluna Acesso traz o nome do privilégio. No Spring Security ele vira uma authority em maiúsculas (`AUDIT:LOG:READ`), que é o valor usado no `@PreAuthorize`.
+
+Payloads, respostas e códigos de erro de cada endpoint estão na [referência da API](docs/api.md). Para testar pelo Insomnia, importe a coleção [`insomnia_endpoints.json`](insomnia_endpoints.json).
 
 ## Configuração
 
@@ -147,7 +150,10 @@ Toda a configuração vem de variáveis de ambiente. O Spring lê o `.env` da ra
 | `RISK_ENFORCE` | `true` | `false` liga o modo sombra: o risco é registrado, mas ninguém é barrado |
 | `RISK_TRUSTED_PROXIES` | vazio | IPs dos proxies reversos cujo `X-Forwarded-For` é confiável |
 
-A lista completa, com pesos e limites do motor de risco, está em [Configuração](docs/configuration.md).
+A lista completa, com pesos e limites do motor de risco, está em [Configuração](docs/configuration.md). Os parâmetros do Argon2 e as flags dos cookies são fixos no `application.yml`.
+
+> [!IMPORTANT]
+> O perfil `dev` está fixo no `application.yml` e é o único que existe: porta, banco e administrador inicial só são definidos em `application-dev.yml`. Com ele, o Hibernate atualiza o schema sozinho (`ddl-auto: update`) e o SQL aparece no log. Leve isso em conta antes de implantar.
 
 > [!WARNING]
 > As chaves RSA em `src/main/resources/keys` são de desenvolvimento e estão versionadas. Em produção, gere um par novo e aponte para ele com `JWT_PRIVATE_KEY` e `JWT_PUBLIC_KEY` (por exemplo, `file:/run/secrets/private.pem`).
@@ -164,8 +170,12 @@ A lista completa, com pesos e limites do motor de risco, está em [Configuraçã
 | `repositories` | Acesso a dados com Spring Data JPA |
 | `dtos` | Contratos de entrada e saída da API |
 | `exceptions` | Exceções de domínio e tratamento global de erros |
+| `seeders` | Criação dos papéis, privilégios e do administrador inicial na inicialização |
+| `common` | Mensagens exibidas ao usuário (`SystemMessages`) |
 
 O PostgreSQL guarda usuários, papéis e o histórico de logins. O Redis guarda o que é volátil e tem prazo: contadores de falha, códigos de verificação, refresh tokens e tokens revogados. Os contadores toleram uma queda do Redis, mas sessões e códigos dependem dele: sem Redis, o login não emite sessão.
+
+Componentes, modelo de dados e o que acontece quando cada um cai estão em [Arquitetura](docs/architecture.md).
 
 ## Desenvolvimento
 
@@ -187,8 +197,26 @@ docker exec spring-auth-app ./gradlew test --no-daemon
 
 O CI executa build e testes em todo pull request e em todo push na `main`.
 
+> [!NOTE]
+> O container de desenvolvimento roda como root e escreve em `.gradle/` e `build/` no diretório montado. Depois de usá-lo, o `./gradlew` local falha com "Permissão negada". Devolva a posse dos diretórios ao seu usuário:
+>
+> ```bash
+> sudo chown -R "$USER" .gradle build
+> ```
+
+## Produção
+
+O `Dockerfile` gera uma imagem em dois estágios: compila o jar com JDK 21 (sem rodar os testes) e o executa com JRE 21 Alpine, como um usuário sem privilégios, na porta `8080`.
+
+```bash
+docker build -t spring-app-auth .
+```
+
+A imagem não traz o `.env` nem as variáveis de ambiente: passe-as no `docker run` ou no orquestrador, incluindo um par de chaves RSA próprio. Como ainda não há perfil de produção, a imagem sobe com o perfil `dev` (veja o aviso em [Configuração](#configuração)).
+
 ## Roadmap
 
+- [ ] Perfil de produção, separado do `dev`
 - [ ] Migrações de banco com Flyway
 - [ ] Documentação OpenAPI
 - [ ] Recuperação de senha por e-mail

@@ -53,9 +53,11 @@ Quando o access token vence, chame `POST /auth/refresh` para obter um novo par.
 | `400` | Corpo ausente ou malformado; token de confirmação inválido ou vencido |
 | `401` | Não autenticado, credenciais inválidas, sessão expirada ou login negado pelo motor de risco |
 | `403` | Conta não confirmada ou sem o privilégio necessário |
+| `404` | Usuário ou papel não encontrado, por exemplo uma sessão de um usuário que foi removido |
 | `409` | Username ou e-mail já em uso |
 | `422` | Erro de validação |
 | `429` | Excesso de falhas vindas da mesma rede, ou de códigos pedidos para a mesma conta |
+| `500` | Erro inesperado. A resposta traz uma mensagem genérica, sem detalhes internos |
 
 ---
 
