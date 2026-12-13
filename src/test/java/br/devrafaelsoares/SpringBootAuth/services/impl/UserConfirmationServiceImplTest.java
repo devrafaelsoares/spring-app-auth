@@ -19,6 +19,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -48,7 +49,7 @@ class UserConfirmationServiceImplTest {
                     .name("Toby")
                     .username("toby")
                     .email("toby@email.com")
-                    .roles(List.of(Role.builder().name("ADMIN").build()))
+                    .roles(Set.of(Role.builder().name("ADMIN").build()))
                     .isEnabled(true)
                     .password(passwordEncoder.encode("toby"))
                 .build();
