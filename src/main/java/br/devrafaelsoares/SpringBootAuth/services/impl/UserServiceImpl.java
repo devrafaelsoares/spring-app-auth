@@ -9,6 +9,7 @@ import br.devrafaelsoares.SpringBootAuth.repositories.UserRepository;
 import br.devrafaelsoares.SpringBootAuth.services.RoleService;
 import br.devrafaelsoares.SpringBootAuth.services.UserService;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
@@ -78,8 +79,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UserNotFoundException {
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new UserNotFoundException(SystemMessages.USER_NOT_FOUND.getMessage()));
+                .orElseThrow(() -> new UsernameNotFoundException(SystemMessages.USER_NOT_FOUND.getMessage()));
     }
 }
