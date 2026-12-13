@@ -25,7 +25,6 @@ public class UserConfirmation implements Serializable {
 
     private UUID token;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @CreatedDate
     private LocalDateTime createdDate;
 
