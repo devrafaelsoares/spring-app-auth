@@ -1,4 +1,9 @@
-<h1 align="center">Spring Boot Auth</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/header-escuro.svg">
+    <img src="docs/brand/readme/header-claro.svg" alt="Limiar" width="660">
+  </picture>
+</h1>
 
 <p align="center">
   API de autenticação com análise de risco por login, sessões revogáveis e RBAC, construída com Spring Boot 4 e Java 21.
@@ -26,7 +31,7 @@
 
 ## Visão geral
 
-O Spring Boot Auth cuida de cadastro, confirmação de conta, login e sessão de uma aplicação. A senha certa não basta para entrar: cada login é pontuado pelo contexto em que acontece (dispositivo, navegador, rede, sinais de automação e volume de falhas), e o resultado decide se o acesso entra direto, entra com aviso, pede um código por e-mail ou é negado.
+O Limiar cuida de cadastro, confirmação de conta, login e sessão de uma aplicação. A senha certa não basta para entrar: cada login é pontuado pelo contexto em que acontece (dispositivo, navegador, rede, sinais de automação e volume de falhas), e o resultado decide se o acesso entra direto, entra com aviso, pede um código por e-mail ou é negado.
 
 O objetivo é barrar credential stuffing e ataques distribuídos por botnets sem bloquear o dono da conta. Para um contexto estranho, mas humano, o pior caso é o código por e-mail, não o bloqueio.
 

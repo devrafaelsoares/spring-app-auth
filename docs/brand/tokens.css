@@ -1,0 +1,39 @@
+/* Tokens da marca Limiar. Gerado por docs/brand/build.py: não edite à mão. */
+/* Contraste medido (texto sobre fundo):
+   asfalto sobre caiado: 15.98:1
+   concreto sobre caiado: 5.67:1
+   azulejo sobre caiado: 7.21:1
+   caiado sobre azulejo: 7.21:1
+   urucum sobre caiado: 5.18:1
+   caiado sobre asfalto: 15.98:1
+   louca sobre asfalto: 8.39:1
+   asfalto sobre louca: 8.39:1
+*/
+:root {
+  --limiar-asfalto: #17191C; /* Asfalto: Texto principal e fundo escuro */
+  --limiar-concreto: #5B616A; /* Concreto: Texto secundário, legendas, fios */
+  --limiar-caiado: #F4F4F1; /* Caiado: Fundo claro e texto sobre escuro */
+  --limiar-azulejo: #1F4E9E; /* Azulejo: Cor primária: símbolo, links, ação principal */
+  --limiar-louca: #93B4EE; /* Louça: Primária no tema escuro: símbolo e links sobre Asfalto */
+  --limiar-urucum: #B3410E; /* Urucum: Login barrado e erros, só sobre fundo claro */
+  --limiar-fonte: "IBM Plex Sans", system-ui, sans-serif;
+  --limiar-fonte-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --limiar-raio: 2px;
+  --limiar-sai: cubic-bezier(.23, 1, .32, 1);
+  --limiar-rapido: 160ms;
+
+  --limiar-fundo: var(--limiar-caiado);
+  --limiar-texto: var(--limiar-asfalto);
+  --limiar-texto-2: var(--limiar-concreto);
+  --limiar-primaria: var(--limiar-azulejo);
+  --limiar-sobre-primaria: var(--limiar-caiado);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --limiar-fundo: var(--limiar-asfalto);
+    --limiar-texto: var(--limiar-caiado);
+    --limiar-texto-2: #A9AEB6;
+    --limiar-primaria: var(--limiar-louca);
+    --limiar-sobre-primaria: var(--limiar-asfalto);
+  }
+}
